@@ -1,51 +1,40 @@
 // SPDX-License-Identifier: MIT
-// Compatible with OpenZeppelin Contracts ^5.5.0
 pragma solidity ^0.8.27;
 
-import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import {ERC721URIStorage} from "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
-import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+import "@ganache/console.log/console.sol";
 
-contract Spacebear is ERC721, ERC721URIStorage, Ownable {
+contract Spacebear is ERC721, Ownable {
     uint256 private _nextTokenId;
 
-    constructor(address initialOwner)
-        ERC721("Spacebear", "SBR")
-        Ownable(initialOwner)
-    {}
-
+    constructor() ERC721("Spacebear", "SBR") Ownable(msg.sender) {}
+ 
     function _baseURI() internal pure override returns (string memory) {
         return "https://ethereum-blockchain-developer.com/2022-06-nft-truffle-hardhat-foundry/nftdata/";
     }
-
-    function safeMint(address to, string memory uri)
-        public
-        onlyOwner
-        returns (uint256)
-    {
+ 
+    function safeMint(address to) public onlyOwner {
         uint256 tokenId = _nextTokenId++;
         _safeMint(to, tokenId);
-        _setTokenURI(tokenId, uri);
-        return tokenId;
     }
 
-    // The following functions are overrides required by Solidity.
+    function buyToken() public payable {
+        uint256 tokenId = _nextTokenId;
+        console.log("got here", tokenId, msg.value);
 
+        require(msg.value == (tokenId + 1) * 0.1 ether, "Not enough funds sent");
+
+        _nextTokenId++;
+        _safeMint(msg.sender, tokenId);
+    }
+ 
     function tokenURI(uint256 tokenId)
         public
-        view
-        override(ERC721, ERC721URIStorage)
+        pure
+        override(ERC721)
         returns (string memory)
     {
-        return super.tokenURI(tokenId);
-    }
-
-    function supportsInterface(bytes4 interfaceId)
-        public
-        view
-        override(ERC721, ERC721URIStorage)
-        returns (bool)
-    {
-        return super.supportsInterface(interfaceId);
+        return string(abi.encodePacked(_baseURI(),"_",tokenId+1,".json"));
     }
 }
